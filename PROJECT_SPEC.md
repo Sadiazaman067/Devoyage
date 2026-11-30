@@ -1,15 +1,6 @@
 # **Devoyage: Project Spec (Source of Truth)**
 
-Group 2, CSC 317\. This file lives in the repo root. It is the single source of truth for names, data shapes, interfaces, and responsibilities. If code or research contradicts this file, the code or research is wrong, or the team agrees to change this file first. Nobody changes this file alone: changes are proposed in a meeting or the group chat, then one person commits the edit.
-
-## **The AI rule (why this file exists)**
-
-We all use AI tools to research and build separately. AI output is only consistent if the inputs are consistent. So:
-
-1. Before asking Claude/ChatGPT/anything to help with your component, paste the "Shared Vocabulary," "Data Models," and "Module Contract" sections of this file into the chat and say: "conform to these names and shapes exactly."  
-2. If the AI suggests something that requires changing a name, shape, function signature, or responsibility in this file, do not implement it. Bring it to the team first.  
-3. If you learn something in research that the team needs (a library choice, a gotcha, a limitation), add it to the Decision Log or your phase notes here, so the next person's AI chat knows it too.  
-4. AI can be used to research, prototype, explain, debug, and assist with implementation. Each member must still understand and be able to explain work submitted in their area.
+Group 2, CSC 317. This doc started as our group's feature brainstorming and kept growing as we figured out the app. It also records the MVC and AI-service contracts we agreed on: function names, data shapes, and who owns each part. Some ideas and functions were plans and may not have made it into the app; the phase notes and Decision Log show what changed. If we want to change a contract, we bring it to the team before changing the code.
 
 ## **Team**
 
@@ -21,19 +12,16 @@ We all use AI tools to research and build separately. AI output is only consiste
 | Sadia | Database (Models) \+ config/settings file |
 | Testing / QA | Rotates by phase (see Decision Log); the tester for each phase is named at the start of that phase |
 
-   ### **Ownership boundaries going forward**
+### **Who is handling what now**
 
-These ownership boundaries apply **from the team's approval of this revision forward**.
-
-They do not relabel, reassign, or make claims about who historically implemented work completed under the previous division of responsibilities.
+These are the current responsibilities. They apply to work going forward; earlier work was done under the roles in place at the time.
 
 * Tami owns the View layer.  
 * Arnav is Backend Lead and owns the Controller/application layer, backend architecture, controller integration, and backend-facing contracts.  
 * Sugam owns the AI Service domain: Anthropic-specific research, prototypes, prompting, response handling, AI validation, AI-specific failure handling, and the eventual production AI-service implementation.  
 * Sadia owns the Model/database layer and config/settings persistence.  
-* Testing / QA remains a separate role and is still unassigned.
 
-Note: Sugam currently owns the AI integration/service work required for the roadmap-generation phase. This assignment applies to the currently defined AI-service work and does not automatically assign future AI-backed features or later-phase backend responsibilities to him. Future responsibilities are decided by the team as those phases are specified. 
+Sugam is handling the AI service for roadmap generation. If a later feature needs AI, we'll decide who owns that work when we plan the feature.
 
 ## **Decision Log**
 
@@ -86,11 +74,11 @@ Open (fill in as decided, with date):
 * Whether the `users` model needs a username or display-name field in addition to the currently specified fields  
 * Who writes Activity 4 (Testing & QA plan)
 
-## **Course requirements mapping (from the Semester Project Outline)**
+## **How the project covers the course requirements**
 
 The app must have: a dashboard homepage with 3+ features; 4 additional pages each focused on a feature set; a settings page whose settings persist in a .ini/config file; a local or remote database; MVC architecture; Python/Kivy only.
 
-Mapping (declared in the submitted features doc):
+This is the mapping from our submitted features:
 
 * Dashboard (3+ features): roadmap steps with reasoning, the "not now" list, progress tracking, and the Weekly Focus panel (added 11/16). Four features on one screen.  
 * Additional page 1: Intake questionnaire  
@@ -101,7 +89,7 @@ Mapping (declared in the submitted features doc):
 
 ## **Shared Vocabulary**
 
-Use these words to mean exactly this, in code, docs, and AI chats:
+Use these words to mean exactly this, in code and docs:
 
 * **Intake**: the structured questionnaire a user fills once (or refills later). NOT called "survey," "quiz," or "onboarding" anywhere in code.  
 * **Roadmap**: the generated plan. One active roadmap per user in Tier 1\.  
@@ -112,76 +100,19 @@ Use these words to mean exactly this, in code, docs, and AI chats:
 
 ## **Architecture (MVC, one Python app)**
 
-* devoyage/  
-*   main.py            \# app entry point, ScreenManager setup  
-*   config.ini         \# generated on first run from config.py; app defaults + each user's theme (course requirement); not committed
-*   config.py          \# Sadia: reads/writes config.ini (app defaults, per-user theme)  
-*   exceptions.py      \# shared errors: AuthError, ValidationError, AIServiceError
-*   models/            \# Sadia: database access, one module per table group  
-*   views/             \# Tami: Kivy screens (.py) \+ layout (.kv files)  
-*   controllers/       \# Arnav: application logic between views, services, and models  
-*   services/ai.py     \# Sugam: Anthropic SDK calls, prompt, AI-response handling  
-    tests/             \# pytest suites \+ manual test scripts
+The app is one Python/Kivy application. The main pieces are:
 
-Views never touch the database directly, and models never import Kivy. Everything crosses through controllers. That separation IS the MVC requirement being graded.
+* `main.py` starts the app and sets up the ScreenManager.
+* `views/` contains Tami's Kivy screens and KV layouts.
+* `controllers/` contains Arnav's application logic and connects views to services and models.
+* `services/ai.py` contains Sugam's Anthropic calls, prompt, and response handling.
+* `models/` contains Sadia's database code, split by table group.
+* `config.py` reads and writes `config.ini`; `exceptions.py` holds the shared errors.
+* `tests/` contains the pytest suites and manual checks.
 
-The AI service is a backend subsystem behind the controller layer. Views do not call `services/ai.py` directly.
+`config.ini` is created from `config.py` on first run. It stores app defaults and each user's theme, and is not committed.
 
-### **Layer ownership going forward**
-
-**Tami — Views**
-
-* user  
-*   ↓  
-* Kivy views  
-*   ↓  
-  controller calls
-
-**Arnav — Controllers / Backend integration**
-
-* views  
-*   ↓  
-* controllers  
-*   ↓  
-  AI service and/or models
-
-**Sugam — AI Service**
-
-* structured intake supplied by controller  
-*   ↓  
-* prompt construction  
-*   ↓  
-* Anthropic  
-*   ↓  
-* response parsing  
-*   ↓  
-* AI-output validation  
-*   ↓  
-  validated result or AIServiceError
-
-**Sadia — Models**
-
-* controller  
-*   ↓  
-* models  
-*   ↓  
-  SQLite / config
-
-The normal roadmap-generation path is:
-
-* Tami View  
-*     ↓  
-* Arnav Controller  
-*     ↓  
-* Sugam AI Service  
-*     ↓  
-* Arnav Controller  
-*     ↓  
-* Sadia Model  
-*     ↓  
-  SQLite
-
-The AI service never writes directly to the database.
+The basic flow is View -> Controller -> Service or Model. Views don't access the database, and models don't import Kivy. For roadmap generation, the controller sends intake data to the AI service, gets back a validated result, and asks the model layer to save it. The AI service never writes to SQLite itself.
 
 ## **Data Models (Database source of truth)**
 
@@ -250,9 +181,7 @@ Tier 2 tables (career_paths, resources, portfolio_entries) are specced under "Ph
 
 Replaces the old HTTP endpoint contract: same names and shapes, now Python function signatures.
 
-These ownership labels are forward-looking and do not make claims about who originally implemented existing code.
-
-Tami's views call ONLY controller functions, and only through views/controllers_api.py, so switching between the real controllers and dev_stubs/ is a change to that one file (who updates it: 11/17 Decision Log).
+The contracts below describe how the parts connect. Tami's views call controller functions through `views/controllers_api.py`; switching between real controllers and `dev_stubs/` should only require changing that file (see the 11/17 Decision Log).
 
 Arnav owns controller/application orchestration going forward.
 
@@ -274,8 +203,6 @@ Forward owner: Arnav.
 ### **Intake and roadmap (controllers/intake.py, controllers/roadmap.py)**
 
 Forward owner: Arnav.
-
-This is an ownership boundary going forward. It does **not** reassign credit for code already contributed under the previous responsibility split.
 
 Existing controller contract:
 
@@ -404,92 +331,25 @@ Rules:
 * The API key lives in a .env file (gitignored) or environment variable, NEVER in code, NEVER in config.ini (config.ini is a plain-text settings file; the key is a secret).
 * reasoning fields must reference the user's actual intake (their hours, their carrying list, their level), not generic advice. This is the product's whole identity.
 
-## **AI-service development rule**
+## **AI-service development**
 
-Sugam owns the AI-service domain, but development is prototype-first.
+Sugam owns the AI service. The plan is to try things in a small standalone prototype first, then connect it to the app once the output follows the contract. Research for later phases can happen while the rest of the app is being built.
 
-His AI work may run ahead of the core phase implementation because research for later phases can start anytime.
-
-Expected workflow:
-
-* research / learning  
-*         ↓  
-* standalone experiment  
-*         ↓  
-* working prototype  
-*         ↓  
-* Sugam explains design and implementation  
-*         ↓  
-* Arnav reviews backend interface \+ integration  
-*         ↓  
-* Sugam addresses required changes  
-*         ↓  
-* production services/ai.py  
-*         ↓  
-  controller integration
-
-Arnav's review covers:
-
-* compatibility with the agreed backend contract;  
-* application architecture;  
-* error propagation;  
-* integration;  
-* whether shared interfaces need team approval.
-
-Sugam remains responsible for the implementation of his AI-service domain.
-
-Prototype code does not become production code automatically.
+Before the prototype becomes `services/ai.py`, Sugam should be able to explain it and Arnav should check the controller-facing interface, error flow, and integration. If the shared function or data shape needs to change, bring that to the team first. Sugam continues to own the AI-service implementation after review; a prototype does not become production code automatically.
 
 ## **Phase plan and research briefs**
 
-Phases are sequential gates: a phase is open for building only when the previous one passes its gate. (Final sprint exception, 11/17: Phases 1-3 are merged and Phase 4 is open; one Final QA gate at the end covers Phases 1-4. See the 11/17 Decision Log.)
-
-Research for a later phase can start anytime.
-
-The role changes in this proposal are forward-looking. This phase plan does not attempt to rewrite historical contribution or declare Phase 1 complete before the team confirms that status.
+The phases below are how we broke the work up. The original plan was to finish each phase's gate before starting the next. On 11/17, the team changed the final sprint plan: Phases 1-3 were already merged, Phase 4 could start, and one Final QA gate would cover all four (see the 11/17 Decision Log). Research for later work can still happen early.
 
 ### **Phase 1: Skeleton (Accounts \+ Intake, features F1 \+ F2)**
 
 Phase 1 completion status: **implemented and merged; checked by the Final QA gate (11/17)**.
 
-The implementation responsibilities for Phase 1 were carried out under the responsibility structure that existed at the time. This revised spec does not reassign credit for that work.
+Phase 1 was built under the role split we had at the time. For the next phase, Tami handles the Kivy screens, Arnav the controller work, Sadia the database and config, and Sugam starts exploring the AI service.
 
-Going forward:
+  #### **Sugam — getting ready for Phase 2**
 
-* Tami owns the relevant Kivy views and frontend behavior.  
-* Arnav owns the relevant controller/application behavior.  
-* Sadia owns database/model/config behavior.  
-* Sugam begins his AI-service research/prototype track in preparation for Phase 2\.
-
-  #### **Sugam — AI foundation / pre-Phase-2 research**
-
-Research/learn:
-
-* Python functions;  
-* dictionaries and lists;  
-* loops and conditionals;  
-* imports;  
-* `try/except`;  
-* JSON;  
-* environment variables;  
-* basic API concepts;  
-* Anthropic Python SDK basics;  
-* the Devoyage intake structure;  
-* the LLM Output Contract.
-
-Research should produce useful artifacts, such as:
-
-* notes;  
-* code experiments;  
-* example API responses;  
-* prompt experiments;  
-* questions/limitations discovered.
-
-First bounded prototype:
-
-Build a standalone Anthropic experiment that sends a basic prompt and receives a response.
-
-This prototype is independent of the production MVC application.
+The first AI experiment can be a small script: pass in a sample intake, send a prompt to Anthropic, and see what comes back. That gives Sugam a place to try the SDK and JSON before connecting anything to the app.
 
 #### **Phase 1 test checklist**
 
@@ -501,174 +361,31 @@ The Phase 1 tester (named at the start of the phase, see Decision Log) must veri
 
   ### **Gate to Phase 2**
 
-Phase 2 opens only when:
-
-1. the team confirms the Phase 1 implementation is ready for gate testing;  
-2. the Phase 1 checklist above passes;  
-3. blocking failures discovered by the checklist are resolved;  
-4. the team records who performed the QA sign-off.
+Before moving to Phase 2, the team needs to agree Phase 1 is ready, pass the checklist, fix any blocking issues, and write down who signed off.
 
 ### **Phase 2: The Brain (Roadmap \+ Not-now, features F3 \+ F4)**
 
 #### **Tami — Frontend**
 
-* dashboard screen rendering steps in position order with reasoning visible;  
-* not-now list styled unmistakably distinct;  
-* loading state while generation runs;  
-* UI must not freeze while generation is running;  
-* views call controller functions only.
+Tami builds the dashboard: show the roadmap in order, keep the reasoning visible, make the not-now items easy to tell apart, and show that generation is in progress without freezing the screen. Views still go through the controller functions.
 
-  #### **Arnav — Backend Lead / Controllers**
+#### **Arnav — Backend Lead / Controllers**
 
-* (done 10/19) controller-to-AI-service contract agreed and recorded in the Module Contract;
-* implement and own `generate_roadmap`;  
-* implement and own `get_current_roadmap`;  
-* retrieve the user's latest intake through Sadia's model layer;  
-* pass the agreed structured data to the AI-service interface;  
-* receive the validated AI-service result;  
-* save validated roadmap data through Sadia's model layer;  
-* maintain application-level errors and orchestration;  
-* review AI-service integration before merge;  
-* use a stub/mock AI-service implementation if necessary so core MVC development is not blocked by the prototype schedule.
+The controller-to-AI-service contract was agreed on 10/19. Arnav handles `generate_roadmap` and `get_current_roadmap`: get the latest intake through Sadia's model, pass the agreed data to Sugam's service, then save the validated result through the model layer. He also handles app-level errors and the integration review. A stub AI service is fine while Sugam's prototype is still underway.
 
-Arnav owns the integration boundary, not Sugam's internal AI implementation.
+Arnav owns the connection between the pieces; Sugam owns the inside of the AI service.
 
 #### **Sadia — Models / Database**
 
-* roadmap persistence;  
-* roadmap\_steps persistence;  
-* not\_now\_items persistence;  
-* dashboard/current-roadmap read;  
-* regeneration policy (keep history, current \= latest);  
-* user/data isolation;  
-* (done 10/19) model-layer function names agreed and recorded in the Module Contract.
+Sadia handles saving and reading roadmaps, steps, and not-now items. The current roadmap is the newest one, but older roadmaps stay in history. User data still needs to stay separate. The model function names were agreed on 10/19 and are listed in the Model-layer contract.
 
-  #### **Sugam — AI Service**
+#### **Sugam — AI Service**
 
-Sugam works through research/prototype cycles rather than being given one large production deadline.
-
-##### **Cycle 1 — Anthropic \+ Prompt Prototype**
-
-Research:
-
-* Anthropic Python SDK;  
-* request/response behavior;  
-* prompt construction;  
-* structured-output prompting;  
-* how intake information should be represented in prompts;  
-* how to reduce generic roadmap responses.
-
-Completion task:
-
-Create a standalone prototype:
-
-* sample intake  
-*     ↓  
-* prompt  
-*     ↓  
-* Anthropic  
-*     ↓  
-  roadmap response
-
-  ##### **Cycle 2 — Prompt Evaluation**
-
-Maintain at least two standing AI-evaluation profiles:
-
-**Overloaded**
-
-* 19+ credits;  
-* multiple competing commitments;  
-* limited weekly hours.
-
-**Brand New**
-
-* deciding major;  
-* little prior experience;  
-* few current commitments.
-
-Research/test:
-
-* whether generated roadmaps are meaningfully different;  
-* whether reasoning references intake specifics;  
-* whether workload recommendations respect available time;  
-* whether not-now items are genuinely specific.
-
-Completion task:
-
-Produce an improved prompt plus evidence from the test profiles.
-
-##### **Cycle 3 — Response Parsing**
-
-Research:
-
-* JSON;  
-* `json.loads`;  
-* dictionaries/lists;  
-* malformed JSON;  
-* markdown fences;  
-* response cleanup.
-
-Completion task:
-
-Build a parser prototype that turns the raw model output into the expected Python structure or fails predictably.
-
-##### **Cycle 4 — AI-output validation**
-
-Research:
-
-* required fields;  
-* count validation;  
-* defensive programming;  
-* exceptions.
-
-Completion task:
-
-Validate:
-
-* `steps` exists;  
-* `not_now` exists;  
-* required fields exist;  
-* 5 to 9 steps;  
-* 2 to 5 not-now items.
-
-  ##### **Cycle 5 — Failure handling**
-
-Research:
-
-* Anthropic/API exceptions;  
-* malformed responses;  
-* retry behavior;  
-* API-key/environment handling;  
-* service-level failure handling.
-
-Completion task:
-
-Produce an integrated AI-service prototype that:
-
-1. accepts the agreed structured controller input;  
-2. constructs the prompt;  
-3. calls Anthropic;  
-4. parses the result;  
-5. validates the LLM Output Contract;  
-6. retries once after malformed output;  
-7. raises `AIServiceError` when a valid response still cannot be produced;  
-8. returns the validated result.
-
-   ##### **Production integration review**
-
-When Sugam's prototype is ready:
-
-1. Sugam demonstrates and explains it.  
-2. Arnav reviews the backend-facing interface and integration behavior.  
-3. Any change to a shared function signature or data shape goes to the team before implementation.  
-4. Sugam makes the required AI-service revisions.  
-5. The team records the approved service function signature in the Module Contract.  
-6. The service is integrated into `controllers/roadmap.py`.  
-7. Sugam continues owning the AI-service implementation.
+For Sugam's AI work, the main questions are: does the prompt give meaningfully different plans for an overloaded student (19+ credits, several commitments, few weekly hours) and someone new to CS (deciding their major, little experience, few commitments)? Does the reasoning use their intake? The service also needs to parse and check the response, handle bad JSON or API errors, retry malformed output once, and raise `AIServiceError` rather than return a partial roadmap. Once the prototype follows the contract, Sugam can walk Arnav through it and they can work out the integration together.
 
    #### **Gate to Phase 3**
 
-The gate remains testable:
+Before moving on, we wanted to check:
 
 * both standing AI profiles generate valid roadmaps;  
 * outputs are meaningfully different where the intake differs;  
@@ -685,42 +402,19 @@ That phase's tester coordinates the cross-system gate. Component owners still te
 
 #### **Tami — Frontend**
 
-* checkboxes calling `set_step_status`;  
-* settings screen;  
-* frontend rendering/state behavior.
+Tami adds the step checkboxes and Settings screen.
 
-  #### **Arnav — Backend Lead**
+#### **Arnav — Backend**
 
-* settings read/write through the controller layer;  
-* `set_step_status`;  
-* backend/application orchestration;  
-* backend regression fixes;  
-* maintain controller/service/model boundaries.
+Arnav handles settings through the controller layer, step updates, and any backend fixes needed to keep the MVC boundaries working.
 
-  #### **Sadia — Models / Database**
+#### **Sadia — Models / Database**
 
-* persistence required for step status;  
-* settings that belong in the DB vs `.ini`;  
-* (resolved 10/19: theme is per user in config.ini; weekly_hours stays on intakes; no settings table — see Decision Log)
-* rule: app preferences in `.ini`, user data in DB;  
-* model/config helpers required by the controller.
+Sadia handles saving step status and the model/config pieces needed by Settings. The 10/19 decision is that each user's theme goes in `config.ini`; weekly hours stay on the latest intake, and there is no settings table.
 
-  #### **Sugam — AI Service**
+#### **Sugam — AI Service**
 
-Phase 3 does not move Sugam into unrelated settings/progress implementation.
-
-He continues developing and maintaining the AI subsystem.
-
-Research/possible completion work:
-
-* API failure cases;  
-* prompt regressions;  
-* unusual intake combinations;  
-* response consistency;  
-* AI-output validation tests;  
-* AI-specific automated tests;  
-* identified AI-service bugs;  
-* prompt improvements based on observed failure cases.
+Sugam stays on the AI service rather than taking on Settings or progress work. He can keep testing API failures, prompt regressions, unusual intake combinations, and response consistency, and fix issues that show up.
 
   #### **Gate**
 
@@ -731,51 +425,15 @@ Research/possible completion work:
 * AI-service errors still fail cleanly;  
 * full end-to-end run passes on a fresh clone using only README run instructions.
 
-  ### **Phase 4: Tier 2 pages (Career Paths, Resources Hub, Portfolio Log)**
+### **Phase 4: Tier 2 pages (Career Paths, Resources Hub, Portfolio Log)**
 
-Specced here before building, same pattern:
+For this phase, we planned three more pages: Career Paths, Resources Hub, and Portfolio Log. Tami handles the screens and navigation, Arnav the controllers and app flow, and Sadia the tables and persistence. The Decision Log lists Sugam for seed content and the Final QA gate. Any AI-backed work would need its own team decision.
 
-* model additions  
-*     ↓  
-* contract additions  
-*     ↓  
-  per-role briefs
-
-The fixed forward ownership continues.
-
-**Tami**
-
-* new Kivy screens;  
-* frontend interaction;  
-* navigation;  
-* visual integration.
-
-**Arnav**
-
-* controllers;  
-* backend architecture;  
-* application orchestration;  
-* service/model integration.
-
-**Sadia**
-
-* new tables;  
-* model functions;  
-* persistence;  
-* config/database behavior.
-
-**Sugam**
-
-* AI research/prototyping;  
-* prompts;  
-* AI-service implementation for AI-backed features;  
-* AI-specific evaluation and failure handling.
-
-AI Chat and Friends are cut for this semester (11/17 Decision Log). Sugam's role in Phase 4 is the seed content and the Final QA gate.
+AI Chat and Friends are cut for this semester (11/17 Decision Log).
 
 #### **Tier 2 spec (11/17): Career Paths, Resources Hub, Portfolio Log**
 
-These are the names everyone builds to. Same rules as the rest of the spec: snake_case, models take an open connection first, controllers open and close it, views call controllers only through views/controllers_api.py. AI chat and Friends are cut (11/17 Decision Log).
+These are the names the team agreed to build to: snake_case, models take an open connection first, controllers open and close it, and views call controllers through `views/controllers_api.py`. AI Chat and Friends were cut (11/17 Decision Log).
 
 ##### **Data models**
 
@@ -884,101 +542,29 @@ One gate for everything, replacing the separate Phase 1-3 sign-offs (11/17 Decis
 7. Portfolio Log: add, edit, filter, and delete entries; they persist after restarting the app; a second account can't see the first account's entries.
 8. Turning off the internet before generating shows the error card instead of crashing.
 
-## **Backend \+ AI collaboration rules**
+## **Backend and AI work**
 
-Arnav and Sugam own different levels of the backend.
+Arnav handles controllers, app flow, and connecting the AI service to Sadia's models. Sugam handles Anthropic, prompts, response parsing, validation, and AI-service errors. The controller doesn't need to know Anthropic request details or raw response formats; the AI service doesn't use Kivy, manage sessions, or write to SQLite. Bring shared contract changes to the team before implementing them.
 
-Arnav defines/owns:
-
-* controller behavior;  
-* application orchestration;  
-* backend architecture;  
-* the service boundary;  
-* integration with Sadia's models;  
-* final backend integration.
-
-Sugam owns:
-
-* Anthropic-specific implementation;  
-* prompt construction;  
-* AI response processing;  
-* AI-output validation;  
-* retry/error handling inside the AI service;  
-* AI-service research and prototypes.
-
-Arnav's controller should not depend on:
-
-* Anthropic request syntax;  
-* prompt internals;  
-* raw model response formats.
-
-Sugam's service should not depend on:
-
-* Kivy;  
-* session-state ownership;  
-* SQLite;  
-* model persistence policy;  
-* view routing.
-
-If either side needs a shared contract changed, the change is proposed to the team and recorded here before production implementation.
-
-## **Prototype rule**
-
-A prototype is a learning and proof-of-concept environment.
-
-Prototype code may be rough while a concept is being learned.
-
-Production code may not.
-
-Before prototype code enters `services/ai.py`:
-
-* Sugam can explain the implementation;  
-* the behavior conforms to the LLM Output Contract;  
-* secrets are handled correctly;  
-* expected errors are controlled;  
-* the shared interface has been agreed;  
-* Arnav has reviewed the backend integration boundary;  
-* unnecessary prototype-only code is removed.
+We can experiment separately while learning. Before code goes into `services/ai.py`, it needs to follow the LLM Output Contract, handle keys and expected errors properly, and use the agreed interface. Arnav reviews the integration, and Sugam should be able to explain the code. Prototype-only pieces should be removed.
 
 ## **Testing / QA**
 
-Testing is required every phase. The tester role rotates by phase (see Decision Log)
-
-Each component owner is responsible for basic testing of their own area:
+We test each phase, with the tester rotating (see the Decision Log). Everyone checks their own part first:
 
 * Tami: frontend behavior;  
 * Arnav: controllers/backend orchestration;  
 * Sadia: models/database/config;  
 * Sugam: AI-service behavior.
 
-Each phase's tester coordinates:
+The phase tester pulls together the checklists, cross-part tests, regression checks, QA notes, and sign-off.
 
-* phase checklists;  
-* cross-component tests;  
-* regression testing;  
-* QA documentation;  
-* gate sign-off.
+The phase isn't ready to move on until the tester has run and recorded the gate checklist. For the final sprint, the 11/17 plan uses one gate for Phases 1-4.
 
-No phase moves forward until its tester has run and recorded the gate checklist. (Exception, 11/17: the Final QA gate covers Phases 1-4 together.)
+## **How we're working**
 
-## **Working agreements**
+We work on feature branches and open a PR before merging; at least one other person should review it. `main` should stay usable. Don't commit secrets: `.env` is gitignored, and `config.ini` doesn't hold secrets.
 
-* Git: `main` is always working.  
-* Branch per feature (`feat/intake-screen`, `feat/ai-prototype`, etc.).  
-* Pull request before merge.  
-* At least one other person approves.  
-* Nobody commits secrets.  
-* `.env` is in `.gitignore` from commit one.  
-* config.ini contains no secrets.  
-* Each member can explain their own component's code.  
-* If an AI wrote a chunk you cannot explain, you are not done with that chunk.  
-* Prototype-first development is allowed for new subsystems.  
-* Prototype code does not automatically become production code.  
-* Arnav reviews changes to backend integration/contracts.  
-* Sugam owns AI-service implementation after the service boundary is agreed.  
-* Tami retains Frontend ownership.  
-* Sadia retains Model/database ownership.  
-* This file changes only by team agreement.  
-* The Decision Log gets a dated line every time something is decided, including in group chat.  
-* Stuck for more than an hour: post in the group chat with what you tried. Do not silently rewrite someone else's area to unblock yourself.  
-* Grade-driven discipline (documentation and process are over half the rubric): meeting minutes for EVERY meeting, submitted every 2 weeks (15% of grade, lead tracks this); individual journals updated at every milestone (graded separately); the Figma design document is worth 20% and gets real time, not leftovers.  
+Each person should be able to explain their part, including AI-assisted code. Prototypes are for trying things out, not production code by default. Keep decisions and contract changes in this file, and ask in the group chat if you're stuck for more than an hour instead of changing someone else's work without checking.
+
+The rubric also gives a lot of weight to process and documentation: meeting minutes every two weeks (15%, tracked by the lead), individual journals at each milestone, and time for the Figma design document (20%).
